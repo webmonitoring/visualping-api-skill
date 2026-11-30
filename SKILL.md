@@ -50,6 +50,7 @@ Read the full API reference at `reference/api-reference.md` (relative to this sk
    - If any required condition is missing or fails (plan/authorization/no saved settings), use `POST /v2/jobs`.
    - Do not infer preset intent from business status alone or from the existence of a default preset.
    - If ambiguous, ask one clarifying question: "Do you want to use saved preset settings (business-only) or standard job create?"
+   - For many URLs, apply the same rules: use `POST /v2/jobs/bulk-from-saved-settings` when the conditions above are true, else `PUT /v2/jobs/bulk`. The bulk preset body is `workspaceId`, `jobs` (`url`, optional `description` only), optional `savedJobSettingsId`, optional `interval`. Send at most 1000 jobs per call.
 
 5. **Default to sensible values.** When creating jobs:
    - For `POST /v2/jobs`: use `interval` `"1440"` (daily, as a **string**) unless the user specifies otherwise.
@@ -158,6 +159,7 @@ When a user asks to do something, map it to the right API call(s):
 | "Monitor a URL" / "Watch a page" using saved preset/defaults | POST `/v2/jobs/from-saved-settings` |
 | "Create from saved settings" / "Use preset/default preset" | POST `/v2/jobs/from-saved-settings` |
 | "Bulk import URLs" / "Create many monitors at once" / "Import a list" | PUT `/v2/jobs/bulk` |
+| "Bulk import URLs with a preset" / "Create many monitors from saved settings" | POST `/v2/jobs/bulk-from-saved-settings` |
 | "List my monitors" / "Show my jobs" | GET `/v2/jobs` |
 | "Check status of a monitor" | GET `/v2/jobs/{jobId}` |
 | "See what changed" / "Get history" | GET `/v2/jobs/{jobId}` → look at `history` and `changes` arrays |
@@ -267,7 +269,8 @@ curl -X POST 'https://job.api.visualping.io/v2/jobs/report-page' \
 ## Important Notes
 
 - The `interval` field is in **minutes** and must be a **string** in create/update requests (e.g., `"1440"` not `1440`). Always convert for the user.
-- For `POST /v2/jobs/from-saved-settings`, omit `interval` unless the user explicitly requests an override.
+- For `POST /v2/jobs/from-saved-settings` and `POST /v2/jobs/bulk-from-saved-settings`, omit `interval` unless the user explicitly requests an override.
+- `POST /v2/jobs/bulk-from-saved-settings` is all or nothing: if the jobs would go over a plan limit (`Frequency not available`, `Too many active jobs`, `Overconsumption`), it creates none. Tell the user which limit failed; do not retry with the same list.
 - Presets (saved job settings) are organization-scoped and business-only; every preset call needs `organisationId`. There is no preset update endpoint — create a replacement, repoint references, then delete the old one (the ID changes). One default preset per workspace: setting a default clears that workspace from other presets.
 - The `summalyzer` object controls AI-powered change summaries. If the user describes what matters to them, set `importantDefinition` to their description and `importantDefinitionType` to `"custom"`. Otherwise set `importantDefinitionType` to `"default"`.
 - API keys are obtained from https://visualping.io/account/developer (up to 5 active keys).

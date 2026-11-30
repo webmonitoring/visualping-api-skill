@@ -57,6 +57,7 @@ LLM will ask for your API key if you haven't provided one, then either generate 
 | Create job                     | `POST /v2/jobs`                     |
 | Create job from saved settings | `POST /v2/jobs/from-saved-settings` |
 | Bulk create jobs               | `PUT /v2/jobs/bulk`                 |
+| Bulk create from saved settings | `POST /v2/jobs/bulk-from-saved-settings` |
 | Get job details & history      | `GET /v2/jobs/{jobId}`              |
 | Update job                     | `PUT /v2/jobs/{jobId}`              |
 | Delete job                     | `DELETE /v2/jobs/{jobId}`           |
@@ -89,7 +90,7 @@ When creating a monitor, the skill uses these defaults unless you specify otherw
 | Check frequency     | Daily (1440 min) | Common: 5m, 15m, 30m, 1h, 6h, 12h, 1d, 1w |
 | Active              | true             | Starts monitoring immediately             |
 
-For preset-based creation (`POST /v2/jobs/from-saved-settings`), the saved settings determine defaults (including frequency) unless you explicitly override them.
+For preset-based creation (`POST /v2/jobs/from-saved-settings` and `POST /v2/jobs/bulk-from-saved-settings`), the saved settings determine defaults (including frequency) unless you explicitly override them.
 
 ## Support
 
