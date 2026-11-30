@@ -391,6 +391,7 @@ Creates a job by reusing saved job settings (preset/default preset).
 - Business users only.
 - Requires saved settings to exist for the organization that the workspace belongs to.
 - If `savedJobSettingsId` is omitted, the workspace default preset is used.
+- To create many jobs from one preset, use `POST /v2/jobs/bulk-from-saved-settings` (section 20).
 
 #### Request Body
 
@@ -425,6 +426,8 @@ Content-Type: application/json
 Creates many jobs in a single request, applying a shared `settings` block to every URL in the `jobs` array. Use this for importing lists of URLs (e.g. CSV upload, onboarding) where every job should share the same monitoring configuration.
 
 Despite using `PUT`, this endpoint **creates** new jobs — it does not update existing ones.
+
+This endpoint ignores presets. To bulk create jobs from a preset, use `POST /v2/jobs/bulk-from-saved-settings` (section 20).
 
 #### Request Body
 
@@ -864,7 +867,7 @@ Authorization: Bearer <token>
 ```
 
 Lists the organization's saved job settings ("presets" in the app). Presets are stored per
-organization and can be applied at job creation (`POST /v2/jobs/from-saved-settings`, section 4)
+organization and can be applied at job creation (`POST /v2/jobs/from-saved-settings`, section 4, or `POST /v2/jobs/bulk-from-saved-settings`, section 20)
 or set as a workspace default.
 
 #### Availability
@@ -994,6 +997,62 @@ workspace from every other preset's defaults.
 | `organisationId`     | integer | **Yes**  | Organization ID   |
 | `workspaceId`        | integer | **Yes**  | Workspace to set/unset the default for |
 | `savedJobSettingsId` | integer | **Yes**  | Preset ID (must match the path) |
+
+### 20. Bulk Create Jobs From Saved Settings
+
+```
+POST https://job.api.visualping.io/v2/jobs/bulk-from-saved-settings
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+Creates 1 to 1000 jobs in one request. Every job gets the settings of one preset: `savedJobSettingsId`, or the workspace default preset if it is omitted. This is the bulk version of `POST /v2/jobs/from-saved-settings` (section 4). Use it to import a list of URLs with a preset. `PUT /v2/jobs/bulk` (section 5) ignores presets: it uses only the `settings` that the caller sends.
+
+#### Availability
+
+- Business accounts only.
+- The token needs write access to `workspaceId`. A Read-only (Viewer) API key gets 403.
+- The preset must exist in the organization that owns the workspace. If `savedJobSettingsId` is omitted and the workspace has no default preset, the call fails.
+
+#### Request Body
+
+| Field                | Type          | Required | Description                                                                                    |
+| -------------------- | ------------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `workspaceId`        | integer       | **Yes**  | Workspace where the jobs will be created                                                       |
+| `jobs`               | array[object] | **Yes**  | 1 to 1000 entries, one per job: `url` (**required**, 1 to 2000 chars) and `description` (optional, up to 500 chars). No other per-job fields. |
+| `savedJobSettingsId` | integer       | No       | Preset to apply to every job; if omitted, uses the workspace default preset                    |
+| `interval`           | string        | No       | Override for every job (minutes as string). Only include when explicitly overriding the preset. |
+
+#### Request Example
+
+```json
+{
+  "workspaceId": 137389,
+  "savedJobSettingsId": 4,
+  "jobs": [
+    { "url": "https://example.com/pricing", "description": "Pricing page" },
+    { "url": "https://example.com/blog" }
+  ]
+}
+```
+
+#### Response Body
+
+```json
+{ "jobIds": [9810021, 9810022] }
+```
+
+`jobIds` is in the same order as `jobs`.
+
+#### Behavior details
+
+- **All or nothing.** The plan limits are checked for all jobs before any job is created. If the load goes over a limit, no jobs are created and the call returns 400 with one of these messages:
+  - `Frequency not available`: the interval (from the preset or the override) is shorter than the plan allows.
+  - `Too many active jobs`: the new jobs would go over the workspace's active job limit.
+  - `Overconsumption`: the new jobs would use more credits than the account has until its next renewal.
+- If the preset makes jobs inactive, the active job and credit checks do not apply.
+- The first check of every new active job starts in one batch after the call returns. To see results, poll `GET /v2/jobs/{jobId}` (section 6).
+- For more than 1000 URLs, split the list into several calls. Each call is checked and created on its own.
 
 ---
 
