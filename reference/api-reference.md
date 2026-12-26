@@ -105,7 +105,7 @@ Returns information about the authenticated user, including their profile and wo
 | `loginCount`              | integer | Total number of logins                                     |
 | `signUpAgeDays`           | integer | Days since sign-up                                         |
 | `intentForBusiness`       | boolean | Whether the user signed up for business use                |
-| `googleChatIntegrated`    | boolean | Google Chat integration status                             |
+| `googleChatIntegrated`    | boolean | Not in use. Visualping has no Google Chat alerts           |
 | `googleSheetsIntegrated`  | boolean | Google Sheets integration status                           |
 | `slackInstallationStatus` | object  | Slack installation details                                 |
 | `refreshToken`            | boolean | Whether a refresh token is present                         |
@@ -303,11 +303,12 @@ Content-Type: application/json
     "webhook": { "url": "https://your-endpoint.com", "active": true, "notificationType": "slack", "channels": [] },
     "discord": { "url": "webhook_url", "active": true, "notificationType": "slack", "channels": ["#channel"] },
     "slack_app": { "url": "...", "active": true, "notificationType": "slack", "channels": ["#channel"] },
-    "google_sheets": { "url": "...", "active": true, "notificationType": "slack", "channels": [] },
-    "google_chat": { "url": "...", "active": true, "notificationType": "slack", "channels": [] }
+    "google_sheets": { "url": "...", "active": true, "notificationType": "slack", "channels": [] }
   }
 }
 ```
+
+**Google Chat is not available.** Visualping cannot send alerts to Google Chat. The API still accepts and stores a `google_chat` config, but it is not in use and sends no alerts. Do not put a Google Chat webhook URL (`chat.googleapis.com`) in `webhook`: Google Chat rejects the Visualping payload. Offer Slack, Teams or email instead.
 
 #### Alert on Error Object
 
@@ -324,7 +325,7 @@ Combining fields (e.g. `threshold` + `never`) is rejected with a 400.
 
 **Default:** when `alert_on_error` was never configured, the job follows a **server-side default threshold** (currently 100 consecutive errors) — absence does **not** mean "never". The only way to disable error alerts is an explicit `{ "never": true }`; the deprecated `"alert_error": false` does **not** disable them, it resets the job to the default threshold. Setting a threshold equal to the current default is stored as "follow the default", so such a job tracks the default if it later changes and `GET` returns no `alert_on_error` for it.
 
-**Delivery:** error alerts go to the job's configured notification channels (email, SMS, webhook, Slack, Teams, Discord, Telegram, Google Chat) — Google Sheets is excluded. The `onlyImportantAlerts` flag does not apply to error alerts. Webhook error payloads carry the standard change-payload fields plus `event: "error"`, `error_label`, `error_message`, and `consecutive_errors` (change payloads carry `event: "change"`); diff/screenshot fields are present when the errored check produced a diff against the baseline.
+**Delivery:** error alerts go to the job's configured notification channels (email, SMS, webhook, Slack, Teams, Discord, Telegram) — Google Sheets is excluded. The `onlyImportantAlerts` flag does not apply to error alerts. Webhook error payloads carry the standard change-payload fields plus `event: "error"`, `error_label`, `error_message`, and `consecutive_errors` (change payloads carry `event: "change"`); diff/screenshot fields are present when the errored check produced a diff against the baseline.
 
 #### Summalyzer (AI Summary) Object
 
